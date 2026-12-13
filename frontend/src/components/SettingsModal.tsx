@@ -66,7 +66,7 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <KeyRound size={20} color="var(--brand)" />
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>AI Engine & API Diagnostics</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>AI Engine Settings</h2>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close settings">
             <X size={16} />
@@ -74,9 +74,8 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
         </div>
 
         <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          Solace pairs an external LLM (ZhipuAI GLM-4, Z.AI, or any OpenAI-compatible API) with a deterministic
-          <strong> Hybrid Local NLP & Crisis Guardrail Engine</strong>. If the upstream API key fails or times out,
-          student triage continues uninterrupted.
+          Solace uses a live AI model when connected, with a <strong>built-in local backup</strong> so student support
+          always keeps working even if an API key is missing or offline.
         </p>
 
         <div
@@ -90,17 +89,22 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
           }}
         >
           <div>
-            <strong>Configured Key:</strong> <code className="mono">{health?.llm_key_masked || 'none'}</code>
+            <strong>API Key:</strong>{' '}
+            <code className="mono">
+              {health?.llm_key_masked === 'not-configured' || !health?.llm_key_masked
+                ? 'Not set (using local backup)'
+                : health.llm_key_masked}
+            </code>
           </div>
           <div style={{ marginTop: 4 }}>
-            <strong>Active Endpoint:</strong> <code className="mono">{health?.llm_base_url}</code> ({health?.llm_model})
+            <strong>Active Model:</strong> <code className="mono">{health?.llm_model}</code> ({health?.llm_base_url})
           </div>
         </div>
 
         <div style={{ display: 'grid', gap: 12 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
-              API Base URL
+              API Provider URL
             </label>
             <input className="input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
           </div>
@@ -108,7 +112,7 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
-                Model Name
+                AI Model
               </label>
               <input className="input" value={model} onChange={(e) => setModel(e.target.value)} />
             </div>
@@ -126,12 +130,12 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
 
           <div>
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
-              Override API Key (leave blank to test `.env` key)
+              API Key (optional)
             </label>
             <input
               className="input"
               type="password"
-              placeholder="Paste new API key to test or apply at runtime..."
+              placeholder="Paste a new API key to test or save for this session..."
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
             />
@@ -156,7 +160,7 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
             {result.ok ? <CheckCircle2 size={17} style={{ flexShrink: 0, marginTop: 1 }} /> : <ShieldAlert size={17} style={{ flexShrink: 0, marginTop: 1 }} />}
             <div>
               <div style={{ fontWeight: 700 }}>
-                {result.ok ? 'Connection Verified (HTTP 200)' : `Upstream Returned Status ${result.status_code || 'Error'}`}
+                {result.ok ? 'Connected successfully' : `Could not connect (Status ${result.status_code || 'Error'})`}
               </div>
               <div style={{ marginTop: 2, wordBreak: 'break-word' }}>{result.detail}</div>
             </div>
@@ -166,10 +170,10 @@ export function SettingsModal({ open, health, onClose, onUpdated }: Props) {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
           <button className="btn btn-secondary" disabled={testing} onClick={() => handleTest(false)}>
             {testing ? <Loader2 size={15} className="spin" /> : null}
-            Test Current Config
+            Test Connection
           </button>
           <button className="btn btn-primary" disabled={testing} onClick={() => handleTest(true)}>
-            Test & Apply
+            Save & Apply
           </button>
         </div>
       </div>

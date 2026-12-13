@@ -67,6 +67,29 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
     was_routing_accurate?: boolean
   }) {
     if (!selected || saving) return
+    const previous = selected
+    const overrideDeptInfo = payload.override_department_id
+      ? departments.find((d) => d.id === payload.override_department_id)
+      : undefined
+    const optimistic: TicketRecord = {
+      ...selected,
+      ...(payload.was_routing_accurate !== undefined ? { was_routing_accurate: payload.was_routing_accurate } : {}),
+      ...(payload.status ? { status: payload.status } : {}),
+      ...(payload.override_priority ? { priority: payload.override_priority } : {}),
+      ...(overrideDeptInfo
+        ? {
+            primary_department_id: overrideDeptInfo.id,
+            primary_department_name: overrideDeptInfo.name,
+            primary_queue_code: overrideDeptInfo.queue_code,
+            was_overridden: true,
+          }
+        : {}),
+      ...(payload.agent_note?.trim()
+        ? { agent_notes: [...selected.agent_notes, payload.agent_note.trim()] }
+        : {}),
+    }
+
+    onTicketUpdated?.(optimistic)
     setSaving(true)
     setActionError(null)
     try {
@@ -75,8 +98,9 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
       setAgentNote('')
       setOverrideDept('')
       setOverridePrio('')
-      await onRefresh()
+      void onRefresh()
     } catch (err) {
+      onTicketUpdated?.(previous)
       setActionError(err instanceof Error ? err.message : String(err))
     } finally {
       setSaving(false)
