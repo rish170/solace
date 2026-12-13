@@ -138,7 +138,7 @@ export function App() {
 
               <div className="header-actions">
                 <a
-                  href="https://github.com/Shlokabhishek/Shelp"
+                  href="https://github.com/rish170/solace"
                   target="_blank"
                   rel="noreferrer"
                   className="glass-icon-btn"
