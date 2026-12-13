@@ -32,7 +32,6 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
   const [overrideDept, setOverrideDept] = useState('')
   const [overridePrio, setOverridePrio] = useState<PriorityLevel | ''>('')
   const [agentNote, setAgentNote] = useState('')
-  const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
@@ -66,8 +65,11 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
     agent_note?: string
     was_routing_accurate?: boolean
   }) {
-    if (!selected || saving) return
+    if (!selected) return
     const previous = selected
+    const prevNote = agentNote
+    const prevDept = overrideDept
+    const prevPrio = overridePrio
     const overrideDeptInfo = payload.override_department_id
       ? departments.find((d) => d.id === payload.override_department_id)
       : undefined
@@ -90,20 +92,20 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
     }
 
     onTicketUpdated?.(optimistic)
-    setSaving(true)
+    setAgentNote('')
+    setOverrideDept('')
+    setOverridePrio('')
     setActionError(null)
     try {
       const updated = await api.feedback(selected.id, payload)
       onTicketUpdated?.(updated)
-      setAgentNote('')
-      setOverrideDept('')
-      setOverridePrio('')
       void onRefresh()
     } catch (err) {
       onTicketUpdated?.(previous)
+      setAgentNote(prevNote)
+      setOverrideDept(prevDept)
+      setOverridePrio(prevPrio)
       setActionError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -293,7 +295,6 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
                       background: selected.was_routing_accurate === true ? '#d1fae5' : undefined,
                       boxShadow: selected.was_routing_accurate === true ? '0 0 0 2px rgba(16, 185, 129, 0.18)' : undefined,
                     }}
-                    disabled={saving}
                     onClick={() => applyAction({ was_routing_accurate: true })}
                     aria-label="Mark routing accurate"
                     aria-pressed={selected.was_routing_accurate === true}
@@ -312,7 +313,6 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
                       background: selected.was_routing_accurate === false ? '#ffe4e6' : undefined,
                       boxShadow: selected.was_routing_accurate === false ? '0 0 0 2px rgba(225, 29, 72, 0.18)' : undefined,
                     }}
-                    disabled={saving}
                     onClick={() => applyAction({ was_routing_accurate: false })}
                     aria-label="Flag routing mismatch"
                     aria-pressed={selected.was_routing_accurate === false}
@@ -387,7 +387,7 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
                 />
                 <button
                   className="btn btn-secondary btn-sm"
-                  disabled={saving || (!overrideDept && !overridePrio && !agentNote.trim())}
+                  disabled={!overrideDept && !overridePrio && !agentNote.trim()}
                   onClick={() =>
                     applyAction({
                       override_department_id: overrideDept || undefined,
@@ -400,14 +400,29 @@ export function AgentWorkspace({ tickets, departments, onTicketUpdated, onRefres
                 </button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <button className="btn btn-success btn-sm" disabled={saving} onClick={() => applyAction({ status: 'resolved' })}>
-                  <CheckCircle2 size={14} /> Mark Resolved
+                <button
+                  className="btn btn-success btn-sm"
+                  disabled={selected.status === 'resolved'}
+                  style={selected.status === 'resolved' ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  onClick={() => applyAction({ status: 'resolved' })}
+                >
+                  <CheckCircle2 size={14} /> {selected.status === 'resolved' ? 'Resolved' : 'Mark Resolved'}
                 </button>
-                <button className="btn btn-secondary btn-sm" disabled={saving} onClick={() => applyAction({ status: 'escalated' })}>
-                  Escalate Ticket
+                <button
+                  className="btn btn-secondary btn-sm"
+                  disabled={selected.status === 'escalated'}
+                  style={selected.status === 'escalated' ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  onClick={() => applyAction({ status: 'escalated' })}
+                >
+                  {selected.status === 'escalated' ? 'Escalated' : 'Escalate Ticket'}
                 </button>
-                <button className="btn btn-secondary btn-sm" disabled={saving} onClick={() => applyAction({ status: 'deflected' })}>
-                  Resolved via Self-Service
+                <button
+                  className="btn btn-secondary btn-sm"
+                  disabled={selected.status === 'deflected'}
+                  style={selected.status === 'deflected' ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  onClick={() => applyAction({ status: 'deflected' })}
+                >
+                  {selected.status === 'deflected' ? 'Self-Service Resolved' : 'Resolved via Self-Service'}
                 </button>
               </div>
               {selected.agent_notes.length > 0 && (
